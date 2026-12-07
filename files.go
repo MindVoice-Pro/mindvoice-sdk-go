@@ -32,6 +32,8 @@ type UploadRecordingInput struct {
 	RetentionDays *int32
 	// CheckDuplicates управляет проверкой дубликатов. nil оставляет настройку сервера.
 	CheckDuplicates *bool
+	// Description — описание записи в обычном тексте или Markdown. nil пропускает поле.
+	Description *string
 }
 
 // FileResponse содержит открытое тело файлового ответа и его HTTP-метаданные.
@@ -125,6 +127,14 @@ func recordingMultipart(input UploadRecordingInput) (io.Reader, string, error) {
 
 // writeUploadFields кодирует только заданные поля и сохраняет явное значение false.
 func writeUploadFields(writer *multipart.Writer, input UploadRecordingInput) error {
+	// Передаём описание отдельной текстовой частью.
+	if input.Description != nil {
+		if err := writer.WriteField("description", *input.Description); err != nil {
+			return err
+		}
+	}
+
+	// Метаданные сохраняют собственный тип содержимого.
 	if input.Metadata != nil {
 		header := make(textproto.MIMEHeader)
 		header.Set("Content-Disposition", `form-data; name="metadata"`)

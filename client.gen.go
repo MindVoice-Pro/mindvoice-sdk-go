@@ -962,7 +962,7 @@ type AnalysisQuestion struct {
 	// AnalyticsAction Решение при изменении вопроса: объединить или создать отдельный критерий; только запрос.
 	AnalyticsAction *AnalysisQuestionAnalyticsAction `json:"analytics_action,omitempty"`
 
-	// CriterionCode Код критерия на момент сохранения конфигурации.
+	// CriterionCode Символьный код критерия. Для нового кода требуется от 1 до 64 символов: строчные a-z, цифры и _. Неизменённый код сохранённого критерия сверяется с его идентификатором.
 	CriterionCode string `json:"criterion_code"`
 
 	// CriterionID Постоянный идентификатор критерия Workspace в формате crit-UUID.
@@ -970,6 +970,9 @@ type AnalysisQuestion struct {
 
 	// CriterionVersion Неизменяемая версия определения критерия.
 	CriterionVersion int `json:"criterion_version"`
+
+	// Enabled Участвует ли критерий в анализе этого сценария. При отсутствии поля критерий включён.
+	Enabled *bool `json:"enabled,omitempty"`
 
 	// FlagWhen Значение булевого ответа, означающее отклонение.
 	FlagWhen *bool `json:"flag_when,omitempty"`
@@ -1030,7 +1033,7 @@ type AnalysisQuestionInput struct {
 	// AnalyticsAction Решение при изменении вопроса: объединить или создать отдельный критерий; только запрос.
 	AnalyticsAction *AnalysisQuestionInputAnalyticsAction `json:"analytics_action,omitempty"`
 
-	// CriterionCode Код критерия на момент сохранения конфигурации.
+	// CriterionCode Символьный код критерия. Для нового кода требуется от 1 до 64 символов: строчные a-z, цифры и _. Неизменённый код сохранённого критерия сверяется с его идентификатором.
 	CriterionCode *string `json:"criterion_code,omitempty"`
 
 	// CriterionID Постоянный идентификатор критерия Workspace в формате crit-UUID.
@@ -1038,6 +1041,9 @@ type AnalysisQuestionInput struct {
 
 	// CriterionVersion Неизменяемая версия определения критерия.
 	CriterionVersion *int `json:"criterion_version,omitempty"`
+
+	// Enabled Участвует ли критерий в анализе этого сценария. При отсутствии поля критерий включён.
+	Enabled *bool `json:"enabled,omitempty"`
 
 	// FlagWhen Значение булевого ответа, означающее отклонение.
 	FlagWhen *bool `json:"flag_when,omitempty"`
@@ -1914,7 +1920,7 @@ type AnswerCriterion struct {
 	// AdditionalPrompt Необязательный промпт этого определения критерия; пустое значение эквивалентно отсутствию.
 	AdditionalPrompt *string `json:"additional_prompt"`
 
-	// CriterionCode Код критерия на момент сохранения конфигурации.
+	// CriterionCode Символьный код критерия. Для нового кода требуется от 1 до 64 символов: строчные a-z, цифры и _. Неизменённый код сохранённого критерия сверяется с его идентификатором.
 	CriterionCode string `json:"criterion_code"`
 
 	// CriterionID Постоянный идентификатор критерия Workspace в формате crit-UUID.
@@ -2197,7 +2203,7 @@ type QuestionOption struct {
 	// IsCritical Вариант отмечен как отклонение в историческом определении критерия.
 	IsCritical *bool `json:"is_critical,omitempty"`
 
-	// Key Уникальный ключ варианта.
+	// Key Уникальный символьный код варианта. Для нового кода требуется от 1 до 64 символов: строчные a-z, цифры и _. Прежний код можно сохранить при использовании той же версии критерия.
 	Key string `json:"key"`
 
 	// Label Название варианта.
@@ -2262,7 +2268,7 @@ type RecordingFilter struct {
 	// SizeTo Максимум размера, МиБ.
 	SizeTo *float32 `json:"size_to,omitempty"`
 
-	// Source Источники загрузки.
+	// Source Источники загрузки. Scenario выбирает все сценарии хранилища.
 	Source *[]string `json:"source,omitempty"`
 
 	// Status Допустимые состояния.
@@ -2291,6 +2297,9 @@ type RecordingImport struct {
 
 	// CheckDuplicates Проверять SHA-256 среди неудалённых исходников текущего Workspace. false разрешает повторную загрузку.
 	CheckDuplicates *bool `json:"check_duplicates,omitempty"`
+
+	// Description Описание записи. Максимум 1 048 576 байт в UTF-8.
+	Description *string `json:"description,omitempty"`
 
 	// File Свойства файла
 	File RecordingImportFile `json:"file"`
@@ -2343,6 +2352,9 @@ type RecordingItem struct {
 	// Audio Параметры аудиозаписи
 	Audio *RecordingItemAudio `json:"audio,omitempty"`
 
+	// Description Описание записи. Максимум 1 048 576 байт в UTF-8.
+	Description *string `json:"description,omitempty"`
+
 	// File Свойства файла
 	File RecordingItemFile `json:"file"`
 
@@ -2360,7 +2372,7 @@ type RecordingItem struct {
 	// Processing Состояние обработки
 	Processing RecordingItemProcessing `json:"processing"`
 
-	// Source Источник записи.
+	// Source Источник записи. Scenario обозначает импорт по сценарию хранилища.
 	Source string `json:"source"`
 
 	// Statistics Сводные показатели
@@ -3307,6 +3319,9 @@ type UInt64Value = string
 type UploadRecordingForm struct {
 	// CheckDuplicates Проверять SHA-256 среди неудалённых исходников текущего Workspace. false разрешает повторную загрузку.
 	CheckDuplicates *bool `json:"check_duplicates,omitempty"`
+
+	// Description Описание записи. Максимум 1 048 576 байт в UTF-8.
+	Description *string `json:"description,omitempty"`
 
 	// File Аудиофайл; бинарная часть multipart, для gRPC — bytes или поток.
 	File openapi_types.File `json:"file"`

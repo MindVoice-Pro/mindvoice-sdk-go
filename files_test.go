@@ -29,6 +29,7 @@ func (r *observedReader) Read(p []byte) (int, error) {
 
 // TestUploadRecording проверяет поток файла, MIME-типы multipart и необязательные поля.
 func TestUploadRecording(t *testing.T) {
+	const description = "## Звонок\n- Обсудили доставку"
 	audio := &observedReader{observedBody: &observedBody{Reader: strings.NewReader("audio bytes")}}
 	client := newTestClient(t, func(req *http.Request) (*http.Response, error) {
 		if req.Method != http.MethodPost || req.URL.Path != "/proxy/v1/workspaces/ws-example/recordings" {
@@ -69,9 +70,14 @@ func TestUploadRecording(t *testing.T) {
 				if part.Header.Get("Content-Type") != "application/json" {
 					t.Fatalf("заголовки metadata: %v", part.Header)
 				}
+			case "description":
+				if part.FileName() != "" {
+					t.Fatalf("описание передано как файл: %v", part.Header)
+				}
 			}
 		}
-		if len(fields) != 5 || fields["file"] != "audio bytes" || fields["check_duplicates"] != "false" ||
+		if len(fields) != 6 || fields["file"] != "audio bytes" || fields["check_duplicates"] != "false" ||
+			fields["description"] != description ||
 			fields["retention_days"] != "30" || fields["recorded_at"] != "2026-11-25T15:30:00.123+03:00" ||
 			strings.TrimSpace(fields["metadata"]) != `{"number":9007199254740993,"unset":null}` {
 			t.Fatalf("неожиданные поля multipart: %v", fields)
@@ -90,6 +96,7 @@ func TestUploadRecording(t *testing.T) {
 		RecordedAt:      &recordedAt,
 		RetentionDays:   new(int32(30)),
 		CheckDuplicates: new(false),
+		Description:     new(description),
 	})
 	if err != nil || result.Recording.ID != "fl-uploaded" || !audio.read || audio.closed {
 		t.Fatalf("результат %+v, ошибка %v, файл прочитан: %v, закрыт: %v", result, err, audio.read, audio.closed)
