@@ -126,6 +126,7 @@ func uploadMP3(ctx context.Context, client *mindvoice.Client, workspaceID, path 
 		File:        file,
 		Filename:    filepath.Base(path),
 		ContentType: "audio/mpeg",
+		Description: new("Звонок по заявке клиента"),
 		Metadata:    map[string]any{"external_id": "call-123"},
 	})
 	if err != nil {
@@ -150,7 +151,8 @@ func uploadMP3(ctx context.Context, client *mindvoice.Client, workspaceID, path 
 // importRecording ставит загрузку аудио по ссылке в очередь и возвращает ID записи.
 func importRecording(ctx context.Context, client *mindvoice.Client, workspaceID, audioURL string) (string, error) {
 	imported, err := client.ImportRecording(ctx, workspaceID, mindvoice.RecordingImport{
-		File: mindvoice.RecordingImportFile{URL: audioURL},
+		File:        mindvoice.RecordingImportFile{URL: audioURL},
+		Description: new("Звонок по заявке клиента"),
 	})
 	if err != nil {
 		return "", err
@@ -158,6 +160,11 @@ func importRecording(ctx context.Context, client *mindvoice.Client, workspaceID,
 	return imported.Recording.ID, nil
 }
 ```
+
+Необязательное `Description` принимает обычный текст или Markdown до 1 048 576
+байт в UTF-8. Сохранённое значение доступно в `Recording.Description`.
+Для записей из сценариев хранилища передайте `Source: &sources` в
+`ListRecordingsParams`, где `sources := []string{"Scenario"}`.
 
 После загрузки или импорта сохраните `recordingID`. Проверяйте
 `client.GetRecording(ctx, workspaceID, recordingID)` с паузой между запросами.

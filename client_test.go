@@ -92,7 +92,8 @@ func TestListRecordings(t *testing.T) {
 		// Сравниваем значения после декодирования URL и проверяем JSON-фильтр отдельно.
 		q := req.URL.Query()
 		if q.Get("page_size") != "10" || q.Get("offset") != "0" || q.Get("search") != "Иван & + /" ||
-			q.Get("uploaded_from") != "2026-11-25" || !slices.Equal(q["status"], []string{"ready", "failed"}) {
+			q.Get("uploaded_from") != "2026-11-25" || !slices.Equal(q["status"], []string{"ready", "failed"}) ||
+			!slices.Equal(q["source"], []string{"Scenario", "API"}) {
 			t.Fatalf("неожиданные параметры %v", q)
 		}
 		var filters []mindvoice.MetadataFilter
@@ -108,10 +109,12 @@ func TestListRecordings(t *testing.T) {
 	pageSize, offset := int32(10), int32(0)
 	search, date := "Иван & + /", "2026-11-25"
 	status := []string{"ready", "failed"}
+	source := []string{"Scenario", "API"}
 	value := json.RawMessage(`"BR-102"`)
 	filters := []mindvoice.MetadataFilter{{Field: "branch_id", Operator: "equals", Value: &value}}
 	result, err := client.ListRecordings(t.Context(), "ws-example", &mindvoice.ListRecordingsParams{
-		PageSize: &pageSize, Offset: &offset, Search: &search, UploadedFrom: &date, Status: &status, MetadataFilters: &filters,
+		PageSize: &pageSize, Offset: &offset, Search: &search, UploadedFrom: &date, Status: &status,
+		MetadataFilters: &filters, Source: &source,
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -129,6 +132,7 @@ func TestListRecordings(t *testing.T) {
 
 // TestImportRecording проверяет JSON-запрос, явный false и типизированный ответ при HTTP 202.
 func TestImportRecording(t *testing.T) {
+	const description = "## Звонок\n- Обсудили доставку"
 	client := newTestClient(t, func(req *http.Request) (*http.Response, error) {
 		if req.Method != http.MethodPost || req.URL.Path != "/proxy/v1/workspaces/ws-example/recordings/import" ||
 			req.Header.Get("Content-Type") != "application/json" {
@@ -142,16 +146,20 @@ func TestImportRecording(t *testing.T) {
 			t.Fatal(err)
 		}
 		if string(payload["file"]) != `{"url":"https://storage.example/sample.mp3"}` ||
-			string(payload["check_duplicates"]) != "false" {
+			string(payload["check_duplicates"]) != "false" ||
+			string(payload["description"]) != `"## Звонок\n- Обсудили доставку"` {
 			t.Fatalf("неожиданное тело запроса: %s", payload)
 		}
-		return testResponse(http.StatusAccepted, `{"recording":{"id":"fl-imported"}}`), nil
+		return testResponse(http.StatusAccepted, `{"recording":{"id":"fl-imported","description":"## Звонок\n- Обсудили доставку"}}`), nil
 	})
 	checkDuplicates := false
 	result, err := client.ImportRecording(t.Context(), "ws-example", mindvoice.RecordingImport{
-		File: mindvoice.RecordingImportFile{URL: "https://storage.example/sample.mp3"}, CheckDuplicates: &checkDuplicates,
+		File:            mindvoice.RecordingImportFile{URL: "https://storage.example/sample.mp3"},
+		CheckDuplicates: &checkDuplicates,
+		Description:     new(description),
 	})
-	if err != nil || result.Recording.ID != "fl-imported" {
+	if err != nil || result.Recording.ID != "fl-imported" ||
+		result.Recording.Description == nil || *result.Recording.Description != description {
 		t.Fatalf("результат: %+v, ошибка: %v", result, err)
 	}
 }
