@@ -3450,6 +3450,9 @@ type WorkspaceItem struct {
 	// Audit Сведения о создании и изменении
 	Audit WorkspaceItemAudit `json:"audit"`
 
+	// AvatarURL Версионный путь к аватару рабочего пространства с проверкой доступа.
+	AvatarURL *string `json:"avatar_url,omitempty"`
+
 	// Description Описание.
 	Description *string `json:"description,omitempty"`
 
