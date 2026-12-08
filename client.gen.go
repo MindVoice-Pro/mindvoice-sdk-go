@@ -545,6 +545,21 @@ func (e TranscriptSummaryStatus) Valid() bool {
 	}
 }
 
+// Defines values for TranscriptionRunItemResultReason.
+const (
+	NoSpeech TranscriptionRunItemResultReason = "no_speech"
+)
+
+// Valid indicates whether the value is a known member of the TranscriptionRunItemResultReason enum.
+func (e TranscriptionRunItemResultReason) Valid() bool {
+	switch e {
+	case NoSpeech:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for TranscriptionRunItemErrorReason.
 const (
 	TranscriptionRunItemErrorReasonAccessDenied       TranscriptionRunItemErrorReason = "access_denied"
@@ -665,6 +680,24 @@ func (e TranscriptionScenarioItemTriggerTriggerType) Valid() bool {
 	case TranscriptionScenarioItemTriggerTriggerTypeManual:
 		return true
 	case TranscriptionScenarioItemTriggerTriggerTypeScheduled:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for VADSettingsSamplingRate.
+const (
+	N16000 VADSettingsSamplingRate = 16000
+	N8000  VADSettingsSamplingRate = 8000
+)
+
+// Valid indicates whether the value is a known member of the VADSettingsSamplingRate enum.
+func (e VADSettingsSamplingRate) Valid() bool {
+	switch e {
+	case N16000:
+		return true
+	case N8000:
 		return true
 	default:
 		return false
@@ -2879,6 +2912,9 @@ type TranscriptionRunItem struct {
 	// Result Результат выполнения
 	Result *TranscriptionRunItemResult `json:"result,omitempty"`
 
+	// ResultReason Причина завершения без текста. No speech означает отсутствие обнаруженной речи.
+	ResultReason *TranscriptionRunItemResultReason `json:"result_reason,omitempty"`
+
 	// Retry Повторы обработки
 	Retry *TranscriptionRunItemRetry `json:"retry,omitempty"`
 
@@ -2888,6 +2924,9 @@ type TranscriptionRunItem struct {
 	// Statistics Сводные показатели
 	Statistics *TranscriptionRunItemStatistics `json:"statistics,omitempty"`
 }
+
+// TranscriptionRunItemResultReason Причина завершения без текста. No speech означает отсутствие обнаруженной речи.
+type TranscriptionRunItemResultReason string
 
 // TranscriptionRunItemBilling Сохранённая стоимость транскрибации до скидок.
 type TranscriptionRunItemBilling struct {
@@ -3209,6 +3248,12 @@ type TranscriptionScenarioItem struct {
 
 	// Trigger Условия запуска
 	Trigger TranscriptionScenarioItemTrigger `json:"trigger"`
+
+	// TrimNonSpeech Сокращать участки без речи перед отправкой в STT.
+	TrimNonSpeech *bool `json:"trim_non_speech,omitempty"`
+
+	// VadSettings Параметры детектора и вырезания промежутков. Пропущенные поля получают значения по умолчанию.
+	VadSettings *VADSettings `json:"vad_settings,omitempty"`
 }
 
 // TranscriptionScenarioItemAudit Сведения о создании и изменении для TranscriptionScenarioItem.
@@ -3339,6 +3384,42 @@ type UploadRecordingForm struct {
 	// RetentionDays Срок хранения, дни; минимум 1.
 	RetentionDays *int32 `json:"retention_days,omitempty"`
 }
+
+// VADSettings Настройки поиска речи и сокращения пауз перед транскрибацией.
+type VADSettings struct {
+	// MaxSpeechDurationS Предельная длительность речевого участка в секундах. Null снимает ограничение.
+	MaxSpeechDurationS *float32 `json:"max_speech_duration_s"`
+
+	// MinSilenceAtMaxSpeech Минимальная пауза для разбиения длинного участка в миллисекундах.
+	MinSilenceAtMaxSpeech *int `json:"min_silence_at_max_speech,omitempty"`
+
+	// MinSilenceDurationMs Длительность паузы для завершения речевого участка в миллисекундах.
+	MinSilenceDurationMs *int `json:"min_silence_duration_ms,omitempty"`
+
+	// MinSpeechDurationMs Минимальная длительность речевого участка в миллисекундах.
+	MinSpeechDurationMs *int `json:"min_speech_duration_ms,omitempty"`
+
+	// MinTrimGapMs Минимальная длина вырезаемого промежутка в миллисекундах.
+	MinTrimGapMs *int `json:"min_trim_gap_ms,omitempty"`
+
+	// NegThreshold Порог окончания речи. Null вычисляет его автоматически из threshold.
+	NegThreshold *float32 `json:"neg_threshold"`
+
+	// SamplingRate Частота анализа в герцах.
+	SamplingRate *VADSettingsSamplingRate `json:"sampling_rate,omitempty"`
+
+	// SpeechPadMs Запас аудио с каждой стороны речи в миллисекундах.
+	SpeechPadMs *int `json:"speech_pad_ms,omitempty"`
+
+	// Threshold Вероятность, с которой Silero отмечает начало речи.
+	Threshold *float32 `json:"threshold,omitempty"`
+
+	// UseMaxPossSilAtMaxSpeech Выбирать самую длинную подходящую паузу при разбиении.
+	UseMaxPossSilAtMaxSpeech *bool `json:"use_max_poss_sil_at_max_speech,omitempty"`
+}
+
+// VADSettingsSamplingRate Частота анализа в герцах.
+type VADSettingsSamplingRate int
 
 // WorkspaceBalance Типизированное сообщение WorkspaceBalance.
 type WorkspaceBalance struct {
