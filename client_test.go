@@ -187,6 +187,27 @@ func TestHTTPError(t *testing.T) {
 	}
 }
 
+// TestMetadataPatchError сохраняет значение и передает структурированную ошибку динамического типа от сервера.
+func TestMetadataPatchError(t *testing.T) {
+	metadata := mindvoice.JSONObjectInput{"amount": json.RawMessage(`"-125.5"`), "confirmed": json.RawMessage(`false`)}
+	client := newTestClient(t, func(req *http.Request) (*http.Response, error) {
+		var body mindvoice.RecordingUpdate
+		if err := json.NewDecoder(req.Body).Decode(&body); err != nil {
+			return nil, err
+		}
+		if body.Metadata == nil || string((*body.Metadata)["amount"]) != `"-125.5"` || body.UpdateMask != "metadata" {
+			t.Fatal("SDK изменил метаданные или маску")
+		}
+		return testResponse(http.StatusUnprocessableEntity, `{"error":{"code":"validation_error","message":"Проверьте тип","violations":[],"details":{"field":"amount","field_type":"currency"}}}`), nil
+	})
+	_, err := client.UpdateRecording(t.Context(), "ws-example", "fl-example", mindvoice.RecordingUpdate{Metadata: &metadata, UpdateMask: "metadata"})
+	var apiErr *mindvoice.HTTPError
+	if !errors.As(err, &apiErr) || apiErr.StatusCode != 422 || apiErr.Code != "validation_error" || apiErr.Details == nil ||
+		string((*apiErr.Details)["field"]) != `"amount"` || string((*apiErr.Details)["field_type"]) != `"currency"` {
+		t.Fatalf("неожиданная ошибка: %v", err)
+	}
+}
+
 // TestClientRejectsRedirect проверяет, что SDK не передаёт ключ другому адресу.
 func TestClientRejectsRedirect(t *testing.T) {
 	var calls int

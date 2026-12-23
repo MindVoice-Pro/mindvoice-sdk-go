@@ -30,6 +30,16 @@ func (r *observedReader) Read(p []byte) (int, error) {
 // TestUploadRecording проверяет поток файла, MIME-типы multipart и необязательные поля.
 func TestUploadRecording(t *testing.T) {
 	const description = "## Звонок\n- Обсудили доставку"
+	metadata := map[string]any{
+		"number": json.Number("9007199254740993"), "unset": nil, "amount": -125.5,
+		"confirmed": false, "date": "2026-12-23T14:30:45+03:00", "employee_id": "00017",
+		// SDK не знает тип поля Workspace и сохраняет даже длинные исторические или типизированные строки.
+		"text": strings.Repeat("🧪", 8193),
+	}
+	expectedMetadata, err := json.Marshal(metadata)
+	if err != nil {
+		t.Fatal(err)
+	}
 	audio := &observedReader{observedBody: &observedBody{Reader: strings.NewReader("audio bytes")}}
 	client := newTestClient(t, func(req *http.Request) (*http.Response, error) {
 		if req.Method != http.MethodPost || req.URL.Path != "/proxy/v1/workspaces/ws-example/recordings" {
@@ -79,20 +89,17 @@ func TestUploadRecording(t *testing.T) {
 		if len(fields) != 6 || fields["file"] != "audio bytes" || fields["check_duplicates"] != "false" ||
 			fields["description"] != description ||
 			fields["retention_days"] != "30" || fields["recorded_at"] != "2026-11-25T15:30:00.123+03:00" ||
-			strings.TrimSpace(fields["metadata"]) != `{"number":9007199254740993,"unset":null}` {
+			strings.TrimSpace(fields["metadata"]) != string(expectedMetadata) {
 			t.Fatalf("неожиданные поля multipart: %v", fields)
 		}
 		return testResponse(http.StatusOK, `{"recording":{"id":"fl-uploaded"}}`), nil
 	})
 	recordedAt := time.Date(2026, time.November, 25, 15, 30, 0, 123_000_000, time.FixedZone("UTC+3", 3*60*60))
 	result, err := client.UploadRecording(t.Context(), "ws-example", mindvoice.UploadRecordingInput{
-		File:        audio,
-		Filename:    `Звонок "1".mp3`,
-		ContentType: "audio/mpeg",
-		Metadata: map[string]any{
-			"number": json.Number("9007199254740993"),
-			"unset":  nil,
-		},
+		File:            audio,
+		Filename:        `Звонок "1".mp3`,
+		ContentType:     "audio/mpeg",
+		Metadata:        metadata,
 		RecordedAt:      &recordedAt,
 		RetentionDays:   new(int32(30)),
 		CheckDuplicates: new(false),
